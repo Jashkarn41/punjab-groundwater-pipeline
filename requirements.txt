@@ -5,3 +5,6 @@ sqlalchemy
 pymysql
 python-dotenv
 matplotlib
+scikit-learn==1.9.1
+flask
+joblib

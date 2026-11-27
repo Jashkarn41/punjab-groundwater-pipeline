@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falda del Punjab</title>
+<meta name="description" content="Come è scesa la falda in Punjab e Haryana dal 1974 al 2015, e quanto si può prevedere: 317 pozzi, una pipeline di dati e modelli di machine learning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work: a data story told like a hydrogeologist's survey sheet, plain and exact
+   IDEA   a borehole log: depth reads downward, dry soil above, water below
+   PICTURE full-bleed map of 317 wells over the five rivers replaying 1974-2015, with a drawn well whose water sinks
+   COLOUR white ground, ink #13232b band, dry silt #e3d2a8 for soil, aquifer blue #1b5aa6, red #d63a2f only for forecasts
+   TYPE   Archivo (condensed heavy numerals) + Source Sans 3
+   LAYOUT laptop: nav, map across the whole width with title and controls in its empty west; phone: title, map, well, controls */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1b21);--ink:light-dark(#13232b,#e6edf0);--muted:light-dark(#566770,#9fb0b8);
+--rule:light-dark(#dde3e6,#26363e);--panel:light-dark(#f4f6f7,#15252c);--band:light-dark(#13232b,#e6edf0);--onband:light-dark(#ffffff,#0f1b21);
+--soil:light-dark(#e3d2a8,#4d4028);--soil2:light-dark(#c9ad72,#7d6436);--soil3:light-dark(#b89a5e,#6a552f);
+--land:light-dark(#f4eedf,#18261f);--land2:light-dark(#e8dcbc,#283828);--paki:light-dark(#eef1f1,#121f25);
+--water:light-dark(#1b5aa6,#4c95de);--water2:light-dark(#8fc1e6,#1d4f80);--river:light-dark(#86b9e0,#2e6aa3);--red:light-dark(#d63a2f,#ff6a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Archivo,"Arial Narrow",system-ui,sans-serif;font-stretch:88%;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,4.4vw,58px);font-weight:850;text-wrap:balance}
+h2{font-size:clamp(28px,3.2vw,42px);font-weight:800;text-wrap:balance;margin-bottom:14px;max-width:24ch}
+h3{font-size:20px;font-weight:750;text-wrap:balance}
+p{margin:0 0 12px;max-width:66ch}
+a{color:var(--water)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(36px,5vw,76px) max(5vw,16px)}
+.muted{color:var(--muted);font-size:15px}
+.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.nav .wrap{display:flex;align-items:center;gap:22px;padding:10px max(5vw,16px);max-width:none}
+.brand{font-family:Archivo,sans-serif;font-weight:850;font-stretch:80%;font-size:20px;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand svg{width:26px;height:26px}
+.links{display:flex;gap:4px;margin-right:auto;overflow-x:auto;scrollbar-width:none}
+.links a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:8px;white-space:nowrap}
+.links a:hover{background:var(--panel)}
+.gh{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}
+.gh:hover{background:var(--water);color:#fff}
+.gh svg{width:20px;height:20px;fill:currentColor}
+.hero{position:relative;min-height:min(86vh,780px);display:flex;align-items:stretch;border-bottom:1px solid var(--rule)}
+.map{position:absolute;inset:0;background:var(--paki);overflow:hidden}
+.map svg,.fig svg,.shaftfig svg,.loc svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.side{position:relative;z-index:2;width:min(520px,44%);padding:clamp(28px,4vw,56px) 0 28px max(5vw,16px);display:flex;flex-direction:column;gap:18px;pointer-events:none;background:linear-gradient(90deg,var(--bg) 62%,color-mix(in srgb,var(--bg) 0%,transparent))}
+.side>*{pointer-events:auto;max-width:420px}
+.lede{font-size:19px}
+.clock{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end;margin-top:auto}
+.anno{font-family:Archivo,sans-serif;font-size:clamp(76px,8.4vw,128px);font-weight:900;font-stretch:70%;line-height:.82;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.shaftfig{position:relative;width:118px;height:250px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+.btn{min-height:44px;padding:0 20px;border:2px solid var(--ink);background:var(--bg);border-radius:22px;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--panel)}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.btn.dark:hover{background:var(--water);border-color:var(--water);color:#fff}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+input[type=range]{flex:1 1 160px;height:44px;accent-color:var(--water);background:transparent}
+.legend{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.legend i{display:block;flex:1;max-width:170px;height:10px;border-radius:5px;background:linear-gradient(90deg,#1b5aa6,#4f9bd1 15%,#cdb98d 35%,#a5713b 65%,#5e3517)}
+.tip{position:absolute;z-index:3;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap;opacity:0;transform:translate(-50%,-135%)}
+.figs{background:var(--band);color:var(--onband)}
+.figs .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.3fr);gap:28px;align-items:end}
+.figs .num{font-size:clamp(38px,4.4vw,60px);font-weight:850;font-stretch:78%;white-space:nowrap}
+.figs .lab{font-size:15px;line-height:1.35;margin-top:8px;opacity:.8}
+.figs .hot .num{color:light-dark(#ff7a6e,#d63a2f)}
+.figs p{margin:0;font-size:17px;opacity:.92}
+.fig{position:relative;min-height:360px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:36px;align-items:start}
+.two.pari{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.soilband{background:var(--soil)}
+.panel{background:var(--bg);border-radius:12px;padding:22px}
+label{display:block;font-weight:700;font-size:15px;margin:0 0 6px}
+.field{width:100%;min-height:46px;border:1.5px solid var(--muted);border-radius:10px;padding:0 14px;background:var(--bg)}
+.seg{display:flex;border:2px solid var(--ink);border-radius:23px;overflow:hidden;margin-bottom:6px}
+.seg button{flex:1;min-height:44px;border:0;background:var(--bg);cursor:pointer;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.out .num{font-size:clamp(36px,3.6vw,48px);font-weight:850;font-stretch:78%;white-space:nowrap}
+.out .row{padding:12px 0;border-top:1px solid var(--rule)}
+.err{color:var(--red);font-size:15px;min-height:1.4em;margin:6px 0 10px}
+.loc{position:relative;height:170px;border-radius:10px;overflow:hidden;background:var(--paki);margin-top:14px}
+#storia{background:var(--bg);border-radius:12px;min-height:640px}
+@media(max-width:900px){#storia{min-height:440px}}
+.bars{display:grid;gap:8px;margin:18px 0 26px}
+.bar{display:grid;grid-template-columns:11.5em minmax(0,1fr) 4.8em;gap:12px;align-items:center;font-size:15px}
+.track{position:relative;height:26px}
+.track::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1.5px solid var(--ink)}
+.track b{position:absolute;top:3px;height:20px;border-radius:3px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hz{font-weight:750;font-family:Archivo,sans-serif;font-size:19px;margin-top:12px}
+.tag{font-size:13px;font-weight:700;color:var(--water);margin-left:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:nth-child(2),td:nth-child(2){text-align:left}
+thead th{font-weight:700;color:var(--muted);vertical-align:bottom;white-space:normal}
+tr.chosen td{font-weight:700;background:var(--panel)}
+.scroll{overflow-x:auto}
+.route{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:30px;position:relative}
+.route::before{content:"";position:absolute;left:9px;right:9px;top:9px;border-top:4px solid var(--water)}
+.stop{position:relative;padding:34px 16px 0 0}
+.stop::before{content:"";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--bg);border:5px solid var(--water)}
+.stop .num{font-size:28px;font-weight:850;font-stretch:78%}
+.stop p{font-size:15px;color:var(--muted);margin:6px 0 0}
+footer{background:var(--band);color:var(--onband)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px}
+footer a{color:inherit}
+footer .gh{background:var(--onband);color:var(--band)}
+svg text{font-family:"Source Sans 3",sans-serif;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg .ax text{fill:var(--muted)}
+svg .ax line{stroke:var(--rule)}
+.dot{transition:fill .3s,opacity .3s,r .3s;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.dot{transition:none}html{scroll-behavior:auto}}
+@media(max-width:900px){
+.hero{flex-direction:column;min-height:0}
+.map{position:relative;inset:auto;height:430px;order:2}
+.side{width:auto;background:none;padding:28px max(5vw,16px) 8px;display:contents}
+.side>*{max-width:none;margin-inline:max(5vw,16px)}
+.side .intro{order:1;padding-top:28px}
+.clock{order:3;margin-top:18px}
+.ctrl{order:4;margin-bottom:24px}
+.figs .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
+.figs p{grid-column:1/-1}
+.two,.two.pari{grid-template-columns:minmax(0,1fr)}
+.route{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:28px}
+.route::before{display:none}
+.links{display:none}
+.nav .brand{margin-right:auto}}
+@media(max-width:600px){.figs .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs .hot{grid-column:1/-1}.map{height:380px}.route{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar{grid-template-columns:8.5em minmax(0,1fr) 4.2em;font-size:14px}table{font-size:13px}th,td{padding:6px 4px}.gh span{display:none}.gh{padding:0 13px}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Sezioni">
+ <div class="wrap">
+  <a class="brand" href="#top"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="5" fill="var(--soil)"/><rect x="1" y="14" width="24" height="11" rx="0" fill="var(--water)"/><rect x="1" y="1" width="24" height="24" rx="5" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M11 1v24M15 1v24" stroke="var(--ink)" stroke-width="2"/></svg>Falda del Punjab</a>
+  <div class="links"><a href="#tempo">Nel tempo</a><a href="#previsione">Previsione</a><a href="#fiducia">Affidabilità</a><a href="#metodo">Metodo</a></div>
+  <a class="gh" href="https://github.com/Jashkarn41/punjab-groundwater-pipeline"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><span>Codice su GitHub</span></a>
+ </div>
+</nav>
+
+<header class="hero" id="top">
+ <div class="map" id="mappa"><div class="tip" id="tip"></div></div>
+ <div class="side">
+  <div class="intro">
+   <h1>L'acqua sotto il Punjab scende</h1>
+   <p class="lede" style="margin-top:14px">Profondità della falda in 317 pozzi di Punjab e Haryana, misurata ogni anno dal 1974 al 2015. Ogni punto è un pozzo: blu se l'acqua è vicina alla superficie, marrone se è lontana.</p>
+  </div>
+  <div class="clock">
+   <div>
+    <div class="anno num" id="anno">2015</div>
+    <div class="muted" id="annonota" style="margin-top:10px"></div>
+   </div>
+   <div class="shaftfig" id="pozzo"><svg role="img" aria-label="Pozzo in sezione con il livello medio dell'acqua dell'anno"></svg></div>
+  </div>
+  <div class="ctrl">
+   <button class="btn dark" id="play" type="button">Riproduci 1974-2015</button>
+   <input type="range" id="slider" aria-label="Anno">
+   <div class="legend" style="flex-basis:100%"><span>vicina</span><i></i><span>oltre 40 m</span></div>
+  </div>
+ </div>
+</header>
+
+<section class="figs band" style="padding-block:clamp(28px,3.5vw,48px)">
+ <div class="wrap" id="figs"></div>
+</section>
+
+<section class="band" id="tempo">
+ <div class="wrap">
+  <h2 id="h2sez"></h2>
+  <p id="psez"></p>
+  <div class="fig" id="sezione" style="min-height:400px;margin-top:18px"><svg role="img" aria-label="Profondità media della falda per anno"></svg></div>
+  <p class="muted" style="margin-top:12px">Non tutti i pozzi sono misurati ogni anno (da 272 nel 1974 a 160 nel 2015), quindi una parte del cambiamento della media dipende da quali pozzi entrano nel conto.</p>
+ </div>
+</section>
+
+<section class="band soilband" id="previsione">
+ <div class="wrap">
+  <h2>Cerca un pozzo e guarda la previsione</h2>
+  <p>Scegli un codice dalla lista o tocca un punto sulla mappa in alto. La previsione parte dall'ultima misura, nel 2015.</p>
+  <div class="two" style="margin-top:24px">
+   <div class="panel out">
+    <label for="codice">Codice del pozzo</label>
+    <input class="field" id="codice" list="codici" autocomplete="off" spellcheck="false">
+    <datalist id="codici"></datalist>
+    <div class="err" id="errore" role="status"></div>
+    <label id="labh">Anni di anticipo</label>
+    <div class="seg" role="group" aria-labelledby="labh" id="seg"></div>
+    <div class="row" style="margin-top:14px"><div class="muted">Ultima misura, 2015</div><div class="num" id="ultima"></div></div>
+    <div class="row"><div class="muted" id="labprev"></div><div class="num" id="prevista" style="color:var(--red)"></div><div id="delta" style="font-size:15px"></div></div>
+    <div class="row muted" id="modello"></div>
+    <button class="btn" id="caso" type="button">Pozzo a caso</button>
+    <div class="loc" id="loc"><svg role="img" aria-label="Posizione del pozzo scelto"></svg></div>
+   </div>
+   <div>
+    <h3 id="h3pozzo"></h3>
+    <div class="fig" id="storia" style="margin-top:10px"><svg role="img" aria-label="Storia e previsione del pozzo"></svg></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="fiducia">
+ <div class="wrap two pari">
+  <div>
+   <h2>Quanto ci si può fidare</h2>
+   <p>Ogni modello è confrontato con la previsione più semplice: <b>la profondità resta uguale all'ultimo anno misurato</b>. Il modello si sceglie sugli anni 2004-2008 e si misura una sola volta sugli anni 2009-2015, che non ha mai visto.</p>
+   <p id="verdetto"></p>
+   <p class="muted">A muovere la falda sono il monsone e il pompaggio per l'irrigazione. Questi dati contengono solo i livelli dei pozzi: è il prossimo passo da aggiungere.</p>
+  </div>
+  <div>
+   <h3>Quanto cambia l'errore rispetto a "uguale all'ultimo anno", anni 2009-2015</h3>
+   <div class="bars" id="bars"></div>
+  </div>
+ </div>
+ <div class="wrap scroll" style="margin-top:12px">
+  <table id="tab"><thead><tr><th>Anni avanti</th><th>Modello</th><th>Errore medio validazione (m)</th><th>Errore medio test (m)</th><th>RMSE test (m)</th><th>Rispetto alla baseline</th></tr></thead><tbody></tbody></table>
+ </div>
+</section>
+
+<section class="band" style="background:var(--panel)" id="metodo">
+ <div class="wrap">
+  <h2>Come è costruito</h2>
+  <p>Una pipeline in Python, dai dati grezzi a questa pagina: Pandas, MySQL, scikit-learn, Flask e D3.js. Codice, regole di qualità e risultati sono nel repository.</p>
+  <div class="route" id="route"></div>
+ </div>
+</section>
+
+<footer class="band" style="padding-block:34px">
+ <div class="wrap">
+  <div><div class="brand" style="color:inherit">Falda del Punjab</div><div style="opacity:.8;font-size:15px;margin-top:4px">Progetto di Jashkarn Deou. Dati: MacAllister et al. (2022), livelli di falda in Punjab, tramite aqua_fetch.</div></div>
+  <a class="gh" href="https://github.com/Jashkarn41/punjab-groundwater-pipeline"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><span>Codice su GitHub</span></a>
+ </div>
+</footer>
+
+<script id="dati" type="application/json">__DATI__</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const D = JSON.parse(document.getElementById("dati").textContent);
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 1) => x.toLocaleString("it-IT", {minimumFractionDigits: d, maximumFractionDigits: d});
+const intero = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const ANNI = d3.range(D.anno0, D.anno1 + 1);
+const pozzi = D.pozzi.map(p => ({...p, val: a => { const x = p.v[a - p.y0]; return x == null ? null : x; }}));
+const media = ANNI.map(a => { const xs = pozzi.map(p => p.val(a)).filter(x => x != null); return {a, v: d3.mean(xs), n: xs.length}; });
+const colore = d3.scaleLinear().domain([0, 6, 14, 26, 40]).range(["#1b5aa6", "#4f9bd1", "#cdb98d", "#a5713b", "#5e3517"]).clamp(true);
+const ridotto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const largo = () => innerWidth > 900;
+
+// ---- figures and texts derived from the data ----
+const minimo = media.reduce((a, b) => (b.v < a.v ? b : a));
+const ultimo = media[media.length - 1], primo = media[0];
+$("figs").innerHTML = [
+  [fmt(primo.v) + " m", "profondità media nel " + primo.a, ""],
+  [fmt(minimo.v) + " m", "nel " + minimo.a + ", l'acqua più vicina alla superficie", ""],
+  [fmt(ultimo.v) + " m", "nel " + ultimo.a + ", " + fmt(ultimo.v - minimo.v) + " m più in basso del " + minimo.a, "hot"],
+].map(([n, l, c]) => `<div class="${c}"><div class="num">${n}</div><div class="lab">${l}</div></div>`).join("") +
+  `<p>Più il numero è alto, più bisogna scavare per trovare l'acqua. Il Punjab è la terra dei cinque fiumi, ma l'irrigazione dei campi pesca soprattutto dalla falda.</p>`;
+$("h2sez").textContent = `Fino al ${minimo.a} la falda saliva. Poi è scesa di ${fmt(ultimo.v - minimo.v)} metri in ${ultimo.a - minimo.a} anni`;
+$("psez").textContent = `Profondità media di tutti i pozzi misurati in ogni anno, come in una sezione del terreno: sopra la linea il suolo asciutto, sotto l'acqua. Nel ${minimo.a} l'acqua era in media a ${fmt(minimo.v)} m, nel ${ultimo.a} a ${fmt(ultimo.v)} m.`;
+
+// ---- shared map drawing ----
+const geoPozzi = {type: "MultiPoint", coordinates: pozzi.map(p => [p.lo, p.la])};
+function base(svg, path, W, H, etichette) {
+  svg.append("rect").attr("width", W).attr("height", H).attr("fill", "var(--paki)");
+  svg.append("g").selectAll("path").data(D.geo.pakistan).join("path").attr("d", d => path(d.g)).attr("fill", "var(--paki)").attr("stroke", "var(--rule)").attr("stroke-width", 1);
+  svg.append("g").selectAll("path").data(D.geo.stati).join("path").attr("d", d => path(d.g))
+    .attr("fill", d => (d.nome === "Punjab" || d.nome === "Haryana" ? "var(--land2)" : "var(--land)")).attr("stroke", "var(--bg)").attr("stroke-width", 1.5);
+  svg.append("g").selectAll("path").data(D.geo.fiumi).join("path").attr("d", d => path(d.g)).attr("fill", "none")
+    .attr("stroke", "var(--river)").attr("stroke-width", etichette ? 2.2 : 1.2).attr("stroke-linecap", "round");
+  if (!etichette) return;
+  const dentro = c => c[0] > 40 && c[0] < W - 40 && c[1] > 24 && c[1] < H - 24 && (!largo() || c[0] > W * 0.4);
+  const nomi = [...D.geo.stati.filter(d => ["Punjab", "Haryana", "Rajasthan", "Himachal Pradesh", "Uttar Pradesh"].includes(d.nome)), ...D.geo.pakistan.filter(d => d.nome === "Pakistan")];
+  nomi.forEach(d => { const c = path.centroid(d.g); if (dentro(c)) svg.append("text").attr("x", c[0]).attr("y", c[1]).attr("text-anchor", "middle").attr("fill", "var(--muted)").style("font-size", "15px").style("font-weight", 700).text(d.nome); });
+  const visti = new Set();
+  D.geo.fiumi.forEach(d => { if (!d.nome || visti.has(d.nome)) return; const c = path.centroid(d.g); if (W >= 520 && dentro(c)) { visti.add(d.nome); svg.append("text").attr("x", c[0]).attr("y", c[1]).style("font-style", "italic").style("font-size", "13px").attr("fill", "var(--water)").text(d.nome); } });
+}
+
+// ---- hero map ----
+const tip = $("tip");
+let anno = D.anno1, punti = null;
+function disegnaMappa() {
+  const box = $("mappa"), W = box.clientWidth, H = box.clientHeight;
+  d3.select(box).select("svg").remove();
+  const svg = d3.select(box).insert("svg", ".tip").attr("viewBox", `0 0 ${W} ${H}`);
+  const pad = W < 520 ? 20 : 48;
+  const x0 = largo() ? Math.max(W * 0.44, 560) : pad;
+  const proj = d3.geoMercator().fitExtent([[x0, pad + 10], [W - pad, H - pad]], geoPozzi);
+  base(svg, d3.geoPath(proj), W, H, true);
+  const r = W < 520 ? 4.2 : 6;
+  punti = svg.append("g").selectAll("circle").data(pozzi).join("circle").attr("class", "dot")
+    .attr("cx", p => proj([p.lo, p.la])[0]).attr("cy", p => proj([p.lo, p.la])[1]).attr("r", r)
+    .attr("stroke", "var(--bg)").attr("stroke-width", 1.2)
+    .on("pointerenter", (e, p) => { const v = p.val(anno); tip.textContent = `${p.id}: ${v == null ? "non misurato nel " + anno : fmt(v, 2) + " m nel " + anno}`; tip.style.left = e.target.getAttribute("cx") + "px"; tip.style.top = e.target.getAttribute("cy") + "px"; tip.style.opacity = 1; })
+    .on("pointerleave", () => (tip.style.opacity = 0))
+    .on("click", (e, p) => { if (D.previsioni[p.id]) { scegli(p.id); $("previsione").scrollIntoView({block: "start"}); } });
+  aggiornaAnno(anno);
+  evidenzia();
+}
+function aggiornaAnno(a) {
+  anno = a;
+  $("anno").textContent = a;
+  $("slider").value = a;
+  const m = media[a - D.anno0];
+  $("annonota").textContent = `${m.n} pozzi misurati, profondità media ${fmt(m.v)} m`;
+  if (punti) punti.attr("fill", p => { const v = p.val(a); return v == null ? "transparent" : colore(v); }).attr("opacity", p => (p.val(a) == null ? 0 : 1));
+  disegnaPozzo();
+}
+
+// ---- drawn well: strata, casing, water level of the year ----
+function disegnaPozzo() {
+  const box = $("pozzo"), W = box.clientWidth, H = box.clientHeight;
+  const svg = d3.select(box).select("svg").attr("viewBox", `0 0 ${W} ${H}`).html("");
+  const m = media[anno - D.anno0].v, maxD = 18, top = 26, y = d3.scaleLinear().domain([0, maxD]).range([top, H - 6]);
+  const defs = svg.append("defs");
+  const pat = defs.append("pattern").attr("id", "strati").attr("width", 8).attr("height", 8).attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(35)");
+  pat.append("rect").attr("width", 8).attr("height", 8).attr("fill", "var(--soil)");
+  pat.append("line").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 8).attr("stroke", "var(--soil2)").attr("stroke-width", 1.4);
+  const wg = defs.append("linearGradient").attr("id", "acqua").attr("x2", 0).attr("y2", 1);
+  wg.append("stop").attr("offset", 0).attr("stop-color", "var(--water)");
+  wg.append("stop").attr("offset", 1).attr("stop-color", "var(--water2)");
+  const L = 34, R = W - 6, c = (L + R) / 2, tubo = 9;
+  svg.append("rect").attr("x", L).attr("y", y(0)).attr("width", R - L).attr("height", y(m) - y(0)).attr("fill", "url(#strati)");
+  [4, 9.5].forEach(s => { if (s < m) svg.append("line").attr("x1", L).attr("x2", R).attr("y1", y(s)).attr("y2", y(s)).attr("stroke", "var(--soil3)").attr("stroke-width", 1.5); });
+  svg.append("rect").attr("x", L).attr("y", y(m)).attr("width", R - L).attr("height", y(maxD) - y(m)).attr("fill", "url(#acqua)");
+  const onda = d3.range(L, R + 1, 4).map((x, i) => [x, y(m) + Math.sin(i * 0.9) * 1.6]);
+  svg.append("path").attr("d", d3.line()(onda)).attr("fill", "none").attr("stroke", "var(--bg)").attr("stroke-width", 1.4).attr("opacity", .8);
+  svg.append("rect").attr("x", c - tubo).attr("y", y(0) - 14).attr("width", tubo * 2).attr("height", y(maxD) - y(0) + 14).attr("fill", "var(--bg)").attr("stroke", "var(--ink)").attr("stroke-width", 2);
+  svg.append("rect").attr("x", c - tubo + 2).attr("y", y(m)).attr("width", tubo * 2 - 4).attr("height", y(maxD) - y(m) - 1).attr("fill", "var(--water)");
+  svg.append("line").attr("x1", L - 4).attr("x2", R).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", "var(--ink)").attr("stroke-width", 3);
+  d3.range(L + 4, R, 9).forEach((x, i) => { if (Math.abs(x - c) > tubo + 3) svg.append("path").attr("d", `M${x} ${y(0)}l${i % 2 ? 2 : -2} -6`).attr("stroke", "#5f8f3e").attr("stroke-width", 1.6); });
+  const ax = svg.append("g").attr("class", "ax");
+  [0, 5, 10, 15].forEach(t => ax.append("text").attr("x", L - 8).attr("y", y(t) + 5).attr("text-anchor", "end").text(t));
+  ax.append("text").attr("x", L - 8).attr("y", 12).attr("text-anchor", "end").text("m");
+  svg.append("line").attr("x1", L).attr("x2", R).attr("y1", y(minimo.v)).attr("y2", y(minimo.v)).attr("stroke", "var(--ink)").attr("stroke-dasharray", "3 3").attr("opacity", .6);
+}
+
+// ---- playback ----
+const slider = $("slider");
+slider.min = D.anno0; slider.max = D.anno1; slider.step = 1;
+let timer = null;
+function ferma() { if (timer) { timer.stop(); timer = null; } $("play").textContent = "Riproduci 1974-2015"; }
+function riproduci() {
+  ferma();
+  let a = D.anno0; aggiornaAnno(a);
+  $("play").textContent = "Ferma";
+  timer = d3.interval(() => { a += 1; aggiornaAnno(a); if (a >= D.anno1) ferma(); }, 230);
+}
+$("play").addEventListener("click", () => (timer ? ferma() : riproduci()));
+slider.addEventListener("input", () => { ferma(); aggiornaAnno(+slider.value); });
+
+// ---- cross-section chart: soil above the line, water below ----
+function sezione(svgEl, serie, opz) {
+  const box = svgEl.parentNode, W = box.clientWidth, H = box.clientHeight;
+  const svg = d3.select(svgEl).attr("viewBox", `0 0 ${W} ${H}`).html("");
+  const M = {t: 30, r: W < 520 ? 18 : 78, b: 36, l: 54};
+  const x = d3.scaleLinear().domain(opz.xdom).range([M.l, W - M.r]);
+  const ymax = Math.max(opz.ymin || 0, d3.max(serie, d => d.v) * 1.15, opz.prev ? opz.prev.v * 1.15 : 0);
+  const y = d3.scaleLinear().domain([0, ymax]).range([M.t, H - M.b]).nice();
+  const yb = y.range()[1], id = svgEl.parentNode.id;
+  const defs = svg.append("defs");
+  const gr = defs.append("linearGradient").attr("id", id + "g").attr("x2", 0).attr("y2", 1);
+  gr.append("stop").attr("offset", 0).attr("stop-color", "var(--water)");
+  gr.append("stop").attr("offset", 1).attr("stop-color", "var(--water2)");
+  const pat = defs.append("pattern").attr("id", id + "p").attr("width", 9).attr("height", 9).attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(35)");
+  pat.append("rect").attr("width", 9).attr("height", 9).attr("fill", "var(--soil)");
+  pat.append("line").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 9).attr("stroke", "var(--soil2)").attr("stroke-width", 1);
+  svg.append("path").datum(serie).attr("fill", `url(#${id}p)`).attr("d", d3.area().x(d => x(d.a)).y0(y(0)).y1(d => y(d.v)));
+  svg.append("path").datum(serie).attr("fill", `url(#${id}g)`).attr("d", d3.area().x(d => x(d.a)).y0(yb).y1(d => y(d.v)));
+  const ax = svg.append("g").attr("class", "ax");
+  y.ticks(5).slice(1).forEach(t => ax.append("line").attr("x1", M.l).attr("x2", x(serie[serie.length - 1].a)).attr("y1", y(t)).attr("y2", y(t)).attr("stroke", "var(--bg)").attr("stroke-opacity", .35));
+  svg.append("path").datum(serie).attr("fill", "none").attr("stroke", "var(--ink)").attr("stroke-width", 2.5).attr("stroke-linejoin", "round").attr("d", d3.line().x(d => x(d.a)).y(d => y(d.v)));
+  svg.append("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", "var(--ink)").attr("stroke-width", 3);
+  ax.append("g").attr("transform", `translate(0,${yb})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 9).tickFormat(d3.format("d")).tickSizeOuter(0)).call(g => g.select(".domain").remove()).call(g => g.selectAll("line").attr("stroke", "var(--muted)"));
+  y.ticks(5).forEach(t => ax.append("text").attr("x", M.l - 10).attr("y", y(t) + 5).attr("text-anchor", "end").text(t + " m"));
+  if (opz.etichette && W >= 520) {
+    svg.append("text").attr("x", M.l + 14).attr("y", y(0) + 24).style("font-weight", 700).attr("fill", "var(--soil3)").text("suolo asciutto");
+    svg.append("text").attr("x", M.l + 14).attr("y", yb - 14).style("font-weight", 700).attr("fill", "#fff").style("stroke", "none").text("falda");
+  }
+  (opz.note || []).forEach(n => {
+    const px = x(n.a), py = y(n.v);
+    svg.append("circle").attr("cx", px).attr("cy", py).attr("r", 5.5).attr("fill", "var(--bg)").attr("stroke", "var(--ink)").attr("stroke-width", 2.5);
+    svg.append("text").attr("x", px + (n.left ? -10 : 10)).attr("y", py - 12).attr("text-anchor", n.left ? "end" : "start").style("font-weight", 700).text(n.t);
+  });
+  if (opz.prev) {
+    const l = serie[serie.length - 1], p = opz.prev;
+    svg.append("line").attr("x1", x(l.a)).attr("y1", y(l.v)).attr("x2", x(p.a)).attr("y2", y(p.v)).attr("stroke", "var(--red)").attr("stroke-width", 3).attr("stroke-dasharray", "6 5");
+    svg.append("circle").attr("cx", x(p.a)).attr("cy", y(p.v)).attr("r", 7).attr("fill", "var(--red)").attr("stroke", "var(--bg)").attr("stroke-width", 2);
+    svg.append("text").attr("x", x(p.a) + (W < 520 ? -12 : 12)).attr("y", y(p.v) + 5).attr("text-anchor", W < 520 ? "end" : "start").attr("fill", "var(--red)").style("font-weight", 700).text(fmt(p.v) + " m");
+  }
+}
+const disegnaSezione = () => sezione(document.querySelector("#sezione svg"), media, {
+  xdom: [D.anno0, D.anno1], ymin: 16, etichette: true,
+  note: [{a: minimo.a, v: minimo.v, t: `${minimo.a}: ${fmt(minimo.v)} m`}, {a: ultimo.a, v: ultimo.v, t: `${ultimo.a}: ${fmt(ultimo.v)} m`, left: true}],
+});
+
+// ---- locator map for the chosen well ----
+function disegnaLoc() {
+  const box = $("loc"), W = box.clientWidth, H = box.clientHeight;
+  const svg = d3.select(box).select("svg").attr("viewBox", `0 0 ${W} ${H}`).html("");
+  const proj = d3.geoMercator().fitExtent([[14, 14], [W - 14, H - 14]], geoPozzi);
+  base(svg, d3.geoPath(proj), W, H, false);
+  svg.append("g").selectAll("circle").data(pozzi).join("circle").attr("cx", p => proj([p.lo, p.la])[0]).attr("cy", p => proj([p.lo, p.la])[1]).attr("r", 2).attr("fill", "var(--muted)").attr("opacity", .5);
+  const p = pozzi.find(q => q.id === pozzoScelto), [px, py] = proj([p.lo, p.la]);
+  svg.append("circle").attr("cx", px).attr("cy", py).attr("r", 11).attr("fill", "none").attr("stroke", "var(--red)").attr("stroke-width", 2);
+  svg.append("circle").attr("cx", px).attr("cy", py).attr("r", 5).attr("fill", "var(--red)");
+}
+
+// ---- forecast explorer ----
+const codici = Object.keys(D.previsioni).sort((a, b) => a.localeCompare(b, "it", {numeric: true}));
+$("codici").innerHTML = codici.map(c => `<option value="${c}"></option>`).join("");
+$("seg").innerHTML = ["1", "3", "5"].map(h => `<button type="button" data-h="${h}" aria-pressed="false">${h} ${h === "1" ? "anno" : "anni"}</button>`).join("");
+let pozzoScelto = codici.includes("IND1014") ? "IND1014" : codici[0], orizzonte = "1";
+function evidenzia() { if (punti) punti.attr("stroke", q => (q.id === pozzoScelto ? "var(--red)" : "var(--bg)")).attr("stroke-width", q => (q.id === pozzoScelto ? 3.5 : 1.2)); }
+function scegli(id) { pozzoScelto = id; $("codice").value = id; $("errore").textContent = ""; aggiornaPrevisione(); }
+function aggiornaPrevisione() {
+  document.querySelectorAll("#seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.h === orizzonte));
+  const p = pozzi.find(q => q.id === pozzoScelto), pr = D.previsioni[pozzoScelto];
+  const last = p.val(D.anno1), prev = pr[orizzonte], aP = D.anno1 + +orizzonte, nome = D.modelli[orizzonte];
+  $("ultima").textContent = fmt(last, 2) + " m";
+  $("labprev").textContent = "Previsione " + aP;
+  $("prevista").textContent = fmt(prev, 2) + " m";
+  const d = prev - last;
+  $("delta").textContent = Math.abs(d) < 0.005 ? "nessun cambiamento previsto" : `${d > 0 ? "+" : "−"}${fmt(Math.abs(d), 2)} m: l'acqua ${d > 0 ? "scende" : "risale"}`;
+  $("modello").textContent = nome === "Baseline"
+    ? `A ${orizzonte} anni nessun modello ha battuto "uguale all'ultimo anno" sugli anni di validazione, quindi la previsione è l'ultima misura.`
+    : `Modello: ${nome}, scelto sugli anni di validazione 2004-2008.`;
+  $("h3pozzo").textContent = `Pozzo ${p.id}, ${fmt(p.la, 2)}° N ${fmt(p.lo, 2)}° E`;
+  const serie = ANNI.map(a => ({a, v: p.val(a)})).filter(q => q.v != null);
+  sezione(document.querySelector("#storia svg"), serie, {xdom: [D.anno0, D.anno1 + 5], prev: {a: aP, v: prev}});
+  disegnaLoc();
+  evidenzia();
+}
+$("seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { orizzonte = b.dataset.h; aggiornaPrevisione(); } });
+$("codice").addEventListener("change", () => {
+  const v = $("codice").value.trim().toUpperCase();
+  if (D.previsioni[v]) scegli(v);
+  else $("errore").textContent = `${v || "Il codice"} non è nella lista: ci sono solo i ${codici.length} pozzi misurati fino al ${D.anno1}.`;
+});
+$("caso").addEventListener("click", () => scegli(codici[Math.floor(Math.random() * codici.length)]));
+
+// ---- reliability ----
+const R = D.risultati, modelliML = ["Linear Regression", "Gradient Boosting"];
+const maxAbs = Math.max(6, d3.max(R, r => Math.abs(r.diff)));
+$("bars").innerHTML = ["1", "3", "5"].map(h => `<div class="hz">${h} ${h === "1" ? "anno" : "anni"} avanti${R.find(r => r.h == h && r.scelto).modello === "Baseline" ? '<span class="tag">scelta la baseline</span>' : ""}</div>` +
+  modelliML.map(m => { const r = R.find(q => q.h == h && q.modello === m), w = Math.abs(r.diff) / maxAbs * 50;
+    return `<div class="bar"><span>${m}${r.scelto ? '<span class="tag">scelto</span>' : ""}</span><div class="track"><b style="${r.diff >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${r.diff >= 0 ? "var(--water)" : "var(--soil2)"}"></b></div><span class="v">${r.diff > 0 ? "−" : r.diff < 0 ? "+" : ""}${fmt(Math.abs(r.diff))}%</span></div>`; }).join("")).join("") +
+  `<div class="muted">Blu, verso destra: il modello sbaglia meno della baseline. Sabbia, verso sinistra: sbaglia di più.</div>`;
+const migliore = R.filter(r => r.modello !== "Baseline").reduce((a, b) => (b.diff > a.diff ? b : a));
+$("verdetto").textContent = `Risultato: l'ultima misura è difficilissima da battere. Il miglior modello sul test sbaglia il ${fmt(migliore.diff)}% in meno (${migliore.modello}, ${migliore.h} ${migliore.h == 1 ? "anno" : "anni"}), ma sugli anni di validazione la differenza era di pochi centimetri. Per questo riporto il modello scelto lì, non il migliore dopo aver visto il test.`;
+document.querySelector("#tab tbody").innerHTML = R.map(r => `<tr class="${r.scelto ? "chosen" : ""}"><td>${r.h}</td><td>${r.modello}${r.scelto ? " (scelto)" : ""}</td><td>${fmt(r.val, 3)}</td><td>${fmt(r.test, 3)}</td><td>${fmt(r.rmse, 3)}</td><td>${r.modello === "Baseline" ? "–" : (r.diff > 0 ? "−" : r.diff < 0 ? "+" : "") + fmt(Math.abs(r.diff)) + "%"}</td></tr>`).join("");
+
+// ---- route ----
+$("route").innerHTML = [
+  [intero(D.righe_grezze), "righe grezze scaricate con aqua_fetch"],
+  [intero(D.righe_valide), "misure valide dopo le regole di qualità; gli scarti restano salvati con il motivo"],
+  ["MySQL", "tabelle pozzi, misure e scarti, caricate in una sola transazione"],
+  [String(D.duplicati), "pozzi duplicati tolti: lo stesso pozzo con due codici"],
+  ["3 periodi", "train fino al 2003, validazione 2004-2008, test 2009-2015"],
+  ["API e sito", "Flask restituisce le previsioni, questa pagina le mostra"],
+].map(([n, t]) => `<div class="stop"><div class="num">${n}</div><p>${t}</p></div>`).join("");
+
+// ---- start ----
+let ultimaLarghezza = 0;
+const ro = new ResizeObserver(() => {
+  const w = document.body.clientWidth;
+  if (w === ultimaLarghezza) return;
+  ultimaLarghezza = w;
+  disegnaMappa(); disegnaSezione(); aggiornaPrevisione();
+});
+ro.observe(document.body);
+$("codice").value = pozzoScelto;
+if (!ridotto) riproduci(); else aggiornaAnno(D.anno1);
+}
+</script>
+</body>
+</html>

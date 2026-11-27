@@ -67,6 +67,63 @@ From 1974 to 1998 the average depth went from 12.4 m to 7.4 m, so the water tabl
 - The 15 m threshold comes from this dataset and would need to be checked on another one.
 - The data are loaded in one go, not in blocks of years. With about 29,000 rows this is fine. Each rejected row stores the 5-year block it belongs to (`start_year`, `end_year`), so that rejections can be looked at by period.
 - I only describe the trend. I do not explain why it happens.
+
+## Forecasting the depth 1, 3 and 5 years ahead (ML)
+
+On top of the clean data in MySQL I trained models that predict the depth of each well 1, 3 and 5 years ahead, and checked honestly whether they are better than the simplest possible guess.
+
+**Duplicate wells.** Five wells are copies of another well with a different code: less than 10 km apart and 92-95% of the years with exactly the same value (IND975 = IND1014, IND974 = IND1091, IND1126 = IND1013, IND1056 = IND1017, IND1302 = IND3494). `features.py` keeps the one with more measurements, otherwise the same data would count twice.
+
+**Features** (`features.py`):
+- the depth of the 3 last known years (`lag_1`, `lag_2`, `lag_3`), the last yearly change (`trend_1`) and the average yearly change of the last 2 years (`trend_3`). A lag is taken only from the exact year, so if a year is missing the row is not used;
+- `trend_vicini`: the average trend of the other wells within 25 km, and `trend_regione`: the median trend of all the wells. Wells close to each other share the aquifer and the pumping, so they tend to move together;
+- the coordinates of the well.
+
+**Target**: the change of depth from the last known year, not the depth itself. Tree models cannot predict values outside the range they saw in training, and after 1998 the water goes deeper than ever before.
+
+**Split by time** (`train.py`), three parts:
+- train up to 2003: the models learn here;
+- validation 2004-2008: here I choose between the baseline, Linear Regression and Gradient Boosting;
+- test 2009-2015: used only once at the end, to report the result.
+
+For 3 and 5 years ahead the training years stop 2 and 4 years earlier, so the model never sees data after the moment the forecast is made.
+
+**Baseline**: "the depth stays the same as the last known year". If no model beats it on the validation years, the baseline is used for that horizon.
+
+**Models**: Linear Regression, and Gradient Boosting trained with `loss="absolute_error"`. It minimises the same error used to judge it (MAE), and the few wells that jump 10-20 m in one year weigh less than with the squared error.
+
+### Results on the test years 2009-2015
+
+| Years ahead | Model | MAE validation (m) | MAE test (m) | RMSE test (m) | Error vs baseline | Chosen |
+|---|---|---|---|---|---|---|
+| 1 | Baseline | 1.107 | 1.092 | 2.111 | – | |
+| 1 | Linear Regression | 1.092 | 1.078 | 2.075 | -1.3% | ✓ |
+| 1 | Gradient Boosting | 1.099 | 1.033 | 2.064 | -5.4% | |
+| 3 | Baseline | 1.956 | 1.864 | 3.023 | – | ✓ |
+| 3 | Linear Regression | 2.035 | 1.826 | 2.984 | -2.0% | |
+| 3 | Gradient Boosting | 1.960 | 1.762 | 2.887 | -5.5% | |
+| 5 | Baseline | 2.873 | 2.648 | 4.109 | – | |
+| 5 | Linear Regression | 3.063 | 2.678 | 4.179 | +1.1% | |
+| 5 | Gradient Boosting | 2.825 | 2.649 | 4.078 | 0.0% | ✓ |
+
+![Error compared with the baseline](errore_per_orizzonte.png)
+
+![Real vs predicted, one panel per model](reale_vs_previsto.png)
+
+The three panels look almost the same: this is why a "real vs predicted" chart without the baseline next to it is misleading. Most of the points sit on the line only because the depth of a well changes little from one year to the next.
+
+![Example well](esempio_pozzo.png)
+
+**What this shows.** The last known depth is very hard to beat. The models improve on it by at most about 5%, and the gap between them on the validation years is a few centimetres, so the choice made there is close to a coin toss. On the test years the Gradient Boosting would have been the better choice for 1 and 3 years, but the validation years did not show it, and I report the model chosen there, not the best one after looking at the test. At 5 years no model is better than the baseline. The example well shows the typical problem: when the trend changes, every forecast is one year late.
+
+With only the past levels of the wells, there is not much more to learn. What actually moves the water table is rain (the monsoon) and pumping for irrigation, and they are not in this dataset. That is the next step.
+
+**Website** (`docs/index.html`, built by `train.py` from `sito/template.html` with D3.js): the map of the wells replaying 1974-2015 over the five rivers, the average depth as a cross-section through time, the forecast for each well and the honest comparison with the baseline. All the data are inside the page, so it needs no server and is published with GitHub Pages.
+
+**API**: the model chosen for each horizon is retrained on all the years and served by Flask (`api.py`). `GET /predict/<ow_id>?anni=5` returns the last measured depth and the forecast 5 years later. For a horizon where the baseline was chosen, the answer is the last measured depth. Only wells measured in 2015 can be predicted.
+
+**Limits**: about 300 wells, one measurement per year. Some wells drop by 10-20 m in a single year around 2010-2013 (for example IND435 and IND424). They are probably errors like IND428, but I cannot prove it, so they stay in and make the RMSE much bigger than the MAE.
+
 ## Database
  
 Three tables in the `falde` database:
@@ -94,6 +151,9 @@ In the database the fields are called `ow_id`, `location`, `lat`, `longi`, `nume
 2. In MySQL, run `schema.sql` and create a user for the database.
 3. Copy `.env.example` to `.env` and write your own database details.
 4. Run `pipeline.py`, then `grafici.py`.
+5. Run `train.py`: it prints the results and saves `risultati_ml.csv`, `errore_per_orizzonte.png`, `reale_vs_previsto.png`, `esempio_pozzo.png`, `modello.joblib`, `input_previsioni.csv` and the website `docs/index.html`.
+6. Run `api.py` and open `http://127.0.0.1:5000/predict/IND1014?anni=5` (any well code from `/pozzi`).
+7. Open `docs/index.html` in the browser to see the website (`train.py` rebuilds it every time).
 ## Next
  
 I want to rebuild the same pipeline on Azure and Databricks, with Delta tables, so that I can learn how it works at a larger scale. That is also the point where loading in blocks of years would make sense.
