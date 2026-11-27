@@ -154,6 +154,3 @@ In the database the fields are called `ow_id`, `location`, `lat`, `longi`, `nume
 5. Run `train.py`: it prints the results and saves `risultati_ml.csv`, `errore_per_orizzonte.png`, `reale_vs_previsto.png`, `esempio_pozzo.png`, `modello.joblib`, `input_previsioni.csv` and the website `docs/index.html`.
 6. Run `api.py` and open `http://127.0.0.1:5000/predict/IND1014?anni=5` (any well code from `/pozzi`).
 7. Open `docs/index.html` in the browser to see the website (`train.py` rebuilds it every time).
-## Next
- 
-I want to rebuild the same pipeline on Azure and Databricks, with Delta tables, so that I can learn how it works at a larger scale. That is also the point where loading in blocks of years would make sense.
